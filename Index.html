@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Koffein Σ">
+  <title>Koffein-Counter · Sigma Edition</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { max-width: 480px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px 32px; background: #0c0c0f; color: #f5f5f7; }
+    h1 { font-size: 1.35rem; margin: 0 0 14px; letter-spacing: 0.3px; }
+    .card { background: #16161c; border: 1px solid #262630; padding: 16px; border-radius: 14px; margin-bottom: 14px; }
+
+    .sigma-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .sigma-avatar { width: 76px; height: 76px; flex-shrink: 0; border-radius: 14px; background: #101015; border: 1px solid #2c2c38; display: grid; place-items: center; }
+    .sigma-info { flex: 1; }
+    .rank-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 3px 8px; border-radius: 99px; margin-bottom: 4px; background: #262630; }
+    .total { font-size: 1.55rem; font-weight: 800; line-height: 1.15; }
+    .rank-sub { color: #9a9aa6; font-size: 0.82rem; margin-top: 3px; }
+
+    .meter-track { height: 14px; background: #24242e; border-radius: 99px; overflow: hidden; }
+    .meter-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #52525b 0%, #3b82f6 35%, #a855f7 70%, #facc15 100%); transition: width 0.25s ease; }
+    .meter-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: #8e8e9a; margin-top: 6px; font-weight: 600; }
+
+    .bio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-box { background: #1e1e26; border: 1px solid #2b2b36; border-radius: 10px; padding: 11px; }
+    .stat-label { font-size: 0.72rem; color: #9a9aa6; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 1.25rem; font-weight: 800; margin-top: 3px; }
+    .stat-hint { font-size: 0.76rem; color: #9a9aa6; margin-top: 2px; }
+    .sleep-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #262630; font-size: 0.8rem; color: #9a9aa6; }
+    .sleep-controls label { display: flex; align-items: center; gap: 6px; }
+    .mini-input { background: #23232e; border: 1px solid #30303e; border-radius: 7px; padding: 5px 7px; color: #fff; font-size: 0.82rem; width: auto; }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #16161c; border: 1px solid #262630; padding: 6px; border-radius: 12px; margin-bottom: 14px; }
+    .tab-btn { border: none; border-radius: 8px; padding: 9px 6px; background: transparent; color: #9a9aa6; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #2b2b38; color: #fff; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .item-btn { border: 1px solid #2b2b36; border-radius: 10px; padding: 12px 10px; background: #1f1f28; color: #fff; cursor: pointer; text-align: left; }
+    .item-btn:hover { background: #292935; border-color: #3e3e50; }
+    .item-name { display: block; font-size: 0.88rem; font-weight: 600; }
+    .item-mg { display: block; font-size: 0.78rem; color: #a1a1b0; margin-top: 3px; }
+
+    .row { display: flex; gap: 8px; }
+    input[type="text"], input[type="number"] { background: #23232e; border: 1px solid #30303e; border-radius: 8px; padding: 10px; color: #fff; font-size: 0.9rem; width: 100%; }
+    .primary { border: none; border-radius: 8px; padding: 10px 14px; background: #a855f7; color: #fff; font-weight: 700; cursor: pointer; }
+    .primary:hover { background: #9333ea; }
+    .danger { border: none; border-radius: 8px; padding: 10px; background: #331c20; color: #ff6b6b; font-weight: 600; width: 100%; margin-top: 10px; cursor: pointer; }
+
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #262630; font-size: 0.88rem; }
+    li:last-child { border-bottom: none; }
+    .meta { color: #8e8e9a; font-size: 0.78rem; }
+    .del { border: none; background: transparent; color: #ff5c5c; padding: 4px 8px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Koffein-Counter · Σ</h1>
+
+  <div class="card">
+    <div class="sigma-header">
+      <div id="sigmaAvatar" class="sigma-avatar"></div>
+      <div class="sigma-info">
+        <span id="rankBadge" class="rank-badge">Uncool</span>
+        <div id="totalText" class="total">0 mg</div>
+        <div id="rankSub" class="rank-sub">Noch im NPC-Modus</div>
+      </div>
+    </div>
+
+    <div class="meter-track">
+      <div id="meterFill" class="meter-fill"></div>
+    </div>
+    <div class="meter-labels">
+      <span>Uncool (0 g)</span>
+      <span>Mid</span>
+      <span>Cool</span>
+      <span>Sigma</span>
+      <span>Sehr Cool (2 g)</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bio-grid">
+      <div class="stat-box">
+        <div class="stat-label">Aktiv im Körper</div>
+        <div id="activeBodyText" class="stat-val">0 mg</div>
+        <div id="activeBodyHint" class="stat-hint">Aktueller Blutspiegel</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Schlafqualität</div>
+        <div id="sleepScoreText" class="stat-val" style="color: #34c759;">100 %</div>
+        <div id="sleepHint" class="stat-hint">~0 mg zur Bettzeit</div>
+      </div>
+    </div>
+    <div class="sleep-controls">
+      <label>
+        Bettzeit:
+        <input id="bedtimeInput" class="mini-input" type="time" value="23:00">
+      </label>
+      <label>
+        Halbwertszeit:
+        <select id="halfLifeSelect" class="mini-input">
+          <option value="3.5">Schnell (3,5 h)</option>
+          <option value="5" selected>Normal (5 h)</option>
+          <option value="7">Langsam (7 h)</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <nav id="tabs" class="tabs">
+    <button class="tab-btn active" data-tab="energy" type="button">Energy</button>
+    <button class="tab-btn" data-tab="kaffee" type="button">Kaffee</button>
+    <button class="tab-btn" data-tab="pouches" type="button">Pouches</button>
+    <button class="tab-btn" data-tab="preworkout" type="button">Pre-Workout</button>
+    <button class="tab-btn" data-tab="eigenes" type="button">Eigenes</button>
+    <button class="tab-btn" data-tab="verlauf" type="button">Log (0)</button>
+  </nav>
+
+  <div id="menuPanel" class="card"></div>
+
+  <script>
+    const STORAGE_KEY = 'koffein_counter_v2';
+    const MAX_SCALE_MG = 2000;
+
+    const MENU_ITEMS = {
+      energy: [
+        { name: 'Monster Original (500 ml)', mg: 160 },
+        { name: 'Monster Ultra (500 ml)', mg: 150 },
+        { name: 'Red Bull (250 ml)', mg: 80 },
+        { name: 'Club-Mate (500 ml)', mg: 100 },
+        { name: 'Rockstar (500 ml)', mg: 160 },
+        { name: 'Cola (330 ml)', mg: 33 }
+      ],
+      kaffee: [
+        { name: 'Espresso (30 ml)', mg: 70 },
+        { name: 'Doppelter Espresso', mg: 140 },
+        { name: 'Filterkaffee (200 ml)', mg: 90 },
+        { name: 'Iced Coffee (250 ml)', mg: 110 }
+      ],
+      pouches: [
+        { name: 'Pouch Light', mg: 40 },
+        { name: 'Pouch Standard', mg: 50 },
+        { name: 'Pouch Strong', mg: 80 },
+        { name: 'Pouch Ultra', mg: 100 },
+        { name: 'Pouch Hyper', mg: 150 },
+        { name: 'Pouch 200', mg: 200 }
+      ],
+      preworkout: [
+        { name: 'Allround Pre (1 Scoop)', mg: 200 },
+        { name: 'Focus Pre-Workout', mg: 250 },
+        { name: 'Strong Pre (1 Scoop)', mg: 300 },
+        { name: 'Hardcore Booster', mg: 350 },
+        { name: 'High-Stim Booster', mg: 400 },
+        { name: 'Pre-Workout Shot (60 ml)', mg: 200 }
+      ]
+    };
+
+    const RANKS = [
+      {
+        min: 0,
+        badge: 'Uncool · NPC',
+        sub: 'Wenig Koffein – komplett im Schlafmodus',
+        color: '#71717a',
+        svg: `<svg viewBox="0 0 64 64" width="60" height="60">
+          <circle cx="32" cy="34" r="20" fill="#27272a" stroke="#71717a" stroke-width="2.5"/>
+          <line x1="22" y1="30" x2="29" y2="30" stroke="#a1a1aa" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="35" y1="30" x2="42" y2="30" stroke="#a1a1aa" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="26" y1="42" x2="38" y2="42" stroke="#a1a1aa" stroke-width="2.5" stroke-linecap="round"/>
+          <text x="45" y="18" fill="#71717a" font-size="11" font-weight="700">zZ</text>
+        </svg>`
+      },
+      {
+        min: 400,
+        badge: 'Mid · Wach',
+        sub: 'System fährt langsam hoch',
+        color: '#3b82f6',
+        svg: `<svg viewBox="0 0 64 64" width="60" height="60">
+          <polygon points="32,12 50,24 46,48 32,54 18,48 14,24" fill="#1e293b" stroke="#3b82f6" stroke-width="2.5"/>
+          <circle cx="25" cy="31" r="2.5" fill="#93c5fd"/>
+          <circle cx="39" cy="31" r="2.5" fill="#93c5fd"/>
+          <path d="M25 42 Q32 45 39 41" fill="none" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        min: 800,
+        badge: 'Cool · Locked In',
+        sub: 'Solider Fokus mit Sonnenbrillen-Aura',
+        color: '#06b6d4',
+        svg: `<svg viewBox="0 0 64 64" width="60" height="60">
+          <polygon points="32,10 51,22 47,44 32,56 17,44 13,22" fill="#13222b" stroke="#06b6d4" stroke-width="2.5"/>
+          <rect x="17" y="25" width="13" height="8" rx="2" fill="#09090b" stroke="#22d3ee" stroke-width="1.8"/>
+          <rect x="34" y="25" width="13" height="8" rx="2" fill="#09090b" stroke="#22d3ee" stroke-width="1.8"/>
+          <line x1="30" y1="29" x2="34" y2="29" stroke="#22d3ee" stroke-width="2"/>
+          <path d="M25 44 L39 41" stroke="#67e8f9" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        min: 1300,
+        badge: 'Sigma · Peak',
+        sub: 'Maximale Kinnlinie, reiner Tunnelblick',
+        color: '#a855f7',
+        svg: `<svg viewBox="0 0 64 64" width="60" height="60">
+          <polygon points="32,8 52,20 49,40 38,56 26,56 15,40 12,20" fill="#231433" stroke="#a855f7" stroke-width="2.5"/>
+          <polyline points="20,27 29,29" stroke="#e9d5ff" stroke-width="2.5" stroke-linecap="round"/>
+          <polyline points="44,27 35,29" stroke="#e9d5ff" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="25" cy="33" r="2.2" fill="#c084fc"/>
+          <circle cx="39" cy="33" r="2.2" fill="#c084fc"/>
+          <path d="M25 45 L33 46 L40 42" fill="none" stroke="#e9d5ff" stroke-width="2.5" stroke-linecap="round"/>
+          <text x="48" y="16" fill="#c084fc" font-size="14" font-weight="800">Σ</text>
+        </svg>`
+      },
+      {
+        min: 1800,
+        badge: 'Sehr Cool · Ultra Sigma',
+        sub: '2g-Endstufe erreicht – goldener Gigachad-Status',
+        color: '#facc15',
+        svg: `<svg viewBox="0 0 64 64" width="60" height="60">
+          <polygon points="20,14 25,6 32,12 39,6 44,14" fill="#facc15"/>
+          <polygon points="32,14 52,24 49,43 38,57 26,57 15,43 12,24" fill="#29210b" stroke="#facc15" stroke-width="2.5"/>
+          <line x1="19" y1="31" x2="29" y2="33" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="45" y1="31" x2="35" y2="33" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+          <path d="M25 46 L33 48 L41 43" fill="none" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>
+          <text x="48" y="17" fill="#facc15" font-size="14" font-weight="900">Σ</text>
+        </svg>`
+      }
+    ];
+
+    const sigmaAvatar = document.getElementById('sigmaAvatar');
+    const rankBadge = document.getElementById('rankBadge');
+    const totalText = document.getElementById('totalText');
+    const rankSub = document.getElementById('rankSub');
+    const meterFill = document.getElementById('meterFill');
+    const activeBodyText = document.getElementById('activeBodyText');
+    const activeBodyHint = document.getElementById('activeBodyHint');
+    const sleepScoreText = document.getElementById('sleepScoreText');
+    const sleepHint = document.getElementById('sleepHint');
+    const bedtimeInput = document.getElementById('bedtimeInput');
+    const halfLifeSelect = document.getElementById('halfLifeSelect');
+    const tabsEl = document.getElementById('tabs');
+    const menuPanel = document.getElementById('menuPanel');
+
+    let activeTab = 'energy';
+
+    function loadState() {
+      const fallback = { bedtime: '23:00', halfLife: 5, entries: [] };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved) return fallback;
+        const cutoff = Date.now() - 36 * 3600 * 1000;
+        return {
+          bedtime: saved.bedtime || '23:00',
+          halfLife: Number(saved.halfLife) || 5,
+          entries: Array.isArray(saved.entries) ? saved.entries.filter(e => e.timestamp >= cutoff) : []
+        };
+      } catch {
+        return fallback;
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatCaffeine(mg) {
+      const rounded = Math.round(mg);
+      return rounded >= 1000 ? `${(rounded / 1000).toFixed(2).replace('.', ',')} g (${rounded} mg)` : `${rounded} mg`;
+    }
+
+    function remainingAt(targetMs) {
+      return state.entries.reduce((sum, entry) => {
+        const hours = Math.max(0, (targetMs - entry.timestamp) / 3600000);
+        return sum + entry.mg * Math.pow(0.5, hours / state.halfLife);
+      }, 0);
+    }
+
+    function getNextBedtimeMs(nowMs) {
+      const [h, m] = state.bedtime.split(':').map(Number);
+      const target = new Date(nowMs);
+      target.setHours(h, m, 0, 0);
+      if (target.getTime() <= nowMs) target.setDate(target.getDate() + 1);
+      return target.getTime();
+    }
+
+    function calcSleepMetrics(mgAtBed) {
+      const score = Math.max(5, Math.min(100, Math.round(100 * Math.exp(-Math.max(0, mgAtBed - 25) / 140))));
+      if (mgAtBed <= 35) return { score, color: '#34c759', label: 'Top – kaum Einfluss' };
+      if (mgAtBed <= 80) return { score, color: '#facc15', label: 'Leicht flacherer Tiefschlaf' };
+      if (mgAtBed <= 160) return { score, color: '#fb923c', label: 'Deutlich unruhiger Schlaf' };
+      return { score, color: '#ff453a', label: 'Stark gestört – Wach-Gefahr' };
+    }
+
+    function getRank(totalMg) {
+      let current = RANKS[0];
+      for (const rank of RANKS) {
+        if (totalMg >= rank.min) current = rank;
+      }
+      return current;
+    }
+
+    function isToday(ts) {
+      const d = new Date(ts);
+      const now = new Date();
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    }
+
+    function addEntry(name, mg) {
+      const now = Date.now();
+      const time = new Date(now).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+      state.entries.unshift({ id: now + Math.random(), name, mg, time, timestamp: now });
+      saveState();
+      render();
+    }
+
+    function removeEntry(id) {
+      state.entries = state.entries.filter(item => item.id !== id);
+      saveState();
+      render();
+    }
+
+    function renderMenu() {
+      menuPanel.innerHTML = '';
+
+      if (MENU_ITEMS[activeTab]) {
+        const grid = document.createElement('div');
+        grid.className = 'grid';
+
+        MENU_ITEMS[activeTab].forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'item-btn';
+          btn.innerHTML = `<span class="item-name">${item.name}</span><span class="item-mg">+${item.mg} mg</span>`;
+          btn.addEventListener('click', () => addEntry(item.name, item.mg));
+          grid.appendChild(btn);
+        });
+
+        menuPanel.appendChild(grid);
+        return;
+      }
+
+      if (activeTab === 'eigenes') {
+        const form = document.createElement('form');
+        form.className = 'row';
+        form.innerHTML = `
+          <input id="customName" type="text" placeholder="Name (z. B. Eigener Booster)">
+          <input id="customMg" type="number" min="1" placeholder="mg" style="max-width: 90px;" required>
+          <button type="submit" class="primary">+</button>
+        `;
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const nameInput = form.querySelector('#customName');
+          const mgInput = form.querySelector('#customMg');
+          const mg = parseInt(mgInput.value, 10);
+          if (!mg || mg < 1) return;
+          addEntry(nameInput.value.trim() || 'Eigener Boost', mg);
+          form.reset();
+        });
+        menuPanel.appendChild(form);
+        return;
+      }
+
+      const list = document.createElement('ul');
+      if (state.entries.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'meta';
+        empty.textContent = 'Noch nichts eingetragen.';
+        list.appendChild(empty);
+      } else {
+        const now = Date.now();
+        state.entries.forEach(item => {
+          const hours = Math.max(0, (now - item.timestamp) / 3600000);
+          const rest = Math.round(item.mg * Math.pow(0.5, hours / state.halfLife));
+          const li = document.createElement('li');
+          const info = document.createElement('span');
+          info.textContent = `${item.name} (${item.mg} mg → aktiv ${rest} mg) `;
+          const time = document.createElement('span');
+          time.className = 'meta';
+          time.textContent = item.time;
+          info.appendChild(time);
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'del';
+          delBtn.type = 'button';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', () => removeEntry(item.id));
+
+          li.append(info, delBtn);
+          list.appendChild(li);
+        });
+      }
+
+      const resetBtn = document.createElement('button');
+      resetBtn.className = 'danger';
+      resetBtn.type = 'button';
+      resetBtn.textContent = 'Alle Einträge löschen';
+      resetBtn.addEventListener('click', () => {
+        state.entries = [];
+        saveState();
+        render();
+      });
+
+      menuPanel.append(list, resetBtn);
+    }
+
+    function render() {
+      const now = Date.now();
+      const todayEntries = state.entries.filter(e => isToday(e.timestamp));
+      const totalToday = todayEntries.reduce((sum, item) => sum + item.mg, 0);
+      const rank = getRank(totalToday);
+
+      totalText.textContent = formatCaffeine(totalToday);
+      rankBadge.textContent = rank.badge;
+      rankBadge.style.color = rank.color;
+      rankSub.textContent = rank.sub;
+      sigmaAvatar.innerHTML = rank.svg;
+      sigmaAvatar.style.borderColor = rank.color;
+      meterFill.style.width = `${Math.min(100, (totalToday / MAX_SCALE_MG) * 100)}%`;
+
+      const activeNow = remainingAt(now);
+      const mgAtBed = remainingAt(getNextBedtimeMs(now));
+      const sleep = calcSleepMetrics(mgAtBed);
+
+      activeBodyText.textContent = formatCaffeine(activeNow);
+      activeBodyHint.textContent = `Bei ${state.halfLife} h Halbwertszeit`;
+      sleepScoreText.textContent = `${sleep.score} %`;
+      sleepScoreText.style.color = sleep.color;
+      sleepHint.textContent = `~${Math.round(mgAtBed)} mg um ${state.bedtime} · ${sleep.label}`;
+
+      bedtimeInput.value = state.bedtime;
+      halfLifeSelect.value = String(state.halfLife);
+
+      tabsEl.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === activeTab);
+        if (btn.dataset.tab === 'verlauf') {
+          btn.textContent = `Log (${state.entries.length})`;
+        }
+      });
+
+      renderMenu();
+    }
+
+    bedtimeInput.addEventListener('change', () => {
+      if (!bedtimeInput.value) return;
+      state.bedtime = bedtimeInput.value;
+      saveState();
+      render();
+    });
+
+    halfLifeSelect.addEventListener('change', () => {
+      state.halfLife = Number(halfLifeSelect.value) || 5;
+      saveState();
+      render();
+    });
+
+    tabsEl.addEventListener('click', e => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      activeTab = btn.dataset.tab;
+      render();
+    });
+
+    setInterval(render, 60000);
+    render();
+  </script>
+</body>
+</html>
